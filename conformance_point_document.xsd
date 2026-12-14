@@ -36,6 +36,7 @@
                     <xsd:element maxOccurs="1" minOccurs="0" name="Cue" type="xsd:string"/>
                     <xsd:element maxOccurs="1" minOccurs="0" name="XMP" type="xsd:string"/>
                     <xsd:element maxOccurs="1" minOccurs="0" name="aXML" type="xsd:string"/>
+                    <xsd:element maxOccurs="1" minOccurs="0" name="chna" type="xsd:string"/>
                     <xsd:element maxOccurs="1" minOccurs="0" name="iXML" type="xsd:string"/>
                     <xsd:element maxOccurs="1" minOccurs="0" name="MD5Stored">
                       <xsd:simpleType>
@@ -151,6 +152,22 @@
                   <xsd:sequence>
                     <xsd:any minOccurs="0" maxOccurs="unbounded" processContents="skip"/>
                   </xsd:sequence>
+                </xsd:complexType>
+              </xsd:element>
+              <xsd:element maxOccurs="1" minOccurs="0" name="chna">
+                <xsd:complexType>
+                  <xsd:sequence>
+                    <xsd:element maxOccurs="unbounded" minOccurs="0" name="audioID">
+                      <xsd:complexType>
+                        <xsd:attribute name="trackIndex" type="xsd:nonNegativeInteger"/>
+                        <xsd:attribute name="UID" type="xsd:string"/>
+                        <xsd:attribute name="trackRef" type="xsd:string"/>
+                        <xsd:attribute name="packRef" type="xsd:string"/>
+                      </xsd:complexType>
+                    </xsd:element>
+                  </xsd:sequence>
+                  <xsd:attribute name="numTracks" type="xsd:nonNegativeInteger"/>
+                  <xsd:attribute name="numUIDs" type="xsd:nonNegativeInteger"/>
                 </xsd:complexType>
               </xsd:element>
               <xsd:element maxOccurs="1" minOccurs="0" name="iXML">

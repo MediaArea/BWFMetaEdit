@@ -41,6 +41,7 @@ public:
         Cout_Core_XML,
         Cout__PMX,
         Cout_aXML,
+        Cout_chna,
         Cout_iXML,
         Cout_cue_,
         #if defined(ENABLE_C2PA)
@@ -85,6 +86,7 @@ public:
     string                              Menu_File_Undo_ListModifiedFiles(size_t Pos); //Pos is the position in the list from Menu_File_Undo_ListBackupFiles()
     void                                Menu_File_Undo_SelectBackupFile (size_t Pos); //Pos is the position in the list from Menu_File_Undo_ListBackupFiles()
     int                                 Menu_File_Import_Core           (const string &FileName);
+    size_t                              Menu_File_Import_aXML_PerFile   (); //Import filename.aXML.xml for each open file, return the count of imported files
     bool                                Menu_File_Options_Update        ();
 
     //Per file
@@ -154,6 +156,8 @@ public:
     bool                                In_aXML_XML;
     string                              Out_aXML_FileName;
     bool                                Out_aXML_XML;
+    string                              Out_chna_FileName;
+    bool                                Out_chna_XML;
     string                              In_iXML_FileName;
     bool                                In_iXML_XML;
     bool                                In_iXML_Remove;
@@ -268,6 +272,7 @@ protected:
     void Batch_Launch_Core              (handlers::iterator &Handler);
     void Batch_Launch_PMX               (handlers::iterator &Handler);
     void Batch_Launch_aXML              (handlers::iterator &Handler);
+    void Batch_Launch_chna              (handlers::iterator &Handler);
     void Batch_Launch_iXML              (handlers::iterator &Handler);
     void Batch_Launch_cue_              (handlers::iterator &Handler);
     #if defined(ENABLE_C2PA)

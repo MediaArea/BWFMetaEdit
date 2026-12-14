@@ -117,6 +117,11 @@ int main(int argc, char* argv[])
                     std::cerr<<(Comma?",":"")<<" --out-axml=";
                     Comma=true;
                 }
+                if (!C.Out_chna_FileName.empty() || C.Cout==Core::Cout_chna)
+                {
+                    std::cerr<<(Comma?",":"")<<" --out-chna=";
+                    Comma=true;
+                }
                 if (!C.Out_cue__FileName.empty() || C.Cout==Core::Cout_cue_)
                     std::cerr<<(Comma?",":"")<<" --out-cue=";
                 #if defined(ENABLE_C2PA)

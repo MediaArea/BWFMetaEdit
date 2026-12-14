@@ -111,6 +111,7 @@ private:
     QAction*        Menu_Export_Core_XML_Global;
     QAction*        Menu_Export__PMX_XML_PerFile;
     QAction*        Menu_Export_aXML_XML_PerFile;
+    QAction*        Menu_Export_chna_XML_PerFile;
     QAction*        Menu_Export_iXML_XML_PerFile;
     QAction*        Menu_Export_cue__XML_PerFile;
     #if defined(ENABLE_C2PA)
@@ -157,6 +158,7 @@ public Q_SLOTS:
     void OnMenu_Export_Core_XML_PerFile             ();
     void OnMenu_Export__PMX_XML_PerFile             ();
     void OnMenu_Export_aXML_XML_PerFile             ();
+    void OnMenu_Export_chna_XML_PerFile             ();
     void OnMenu_Export_iXML_XML_PerFile             ();
     void OnMenu_Export_cue__XML_PerFile             ();
     #if defined(ENABLE_C2PA)

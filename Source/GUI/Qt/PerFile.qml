@@ -326,7 +326,7 @@ Control {
                             Layout.fillWidth: true
                         }
                         Repeater {
-                            model: Model.c2paEnabled() ? ["Cue", "XMP", "aXML", "iXML", "C2PA"] : ["Cue", "XMP", "aXML", "iXML"]
+                            model: Model.c2paEnabled() ? ["Cue", "XMP", "aXML", "iXML", "chna", "C2PA"] : ["Cue", "XMP", "aXML", "iXML", "chna"]
                             delegate: Button {
                                 readonly property bool c2paUnavailable: modelData === "C2PA" && !Model.c2paAvailable()
                                 function buttonColor(hovered) {

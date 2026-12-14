@@ -90,6 +90,7 @@ int Parse(Core &C, string &Argument)
     OPTION("--version",                                     Version)
 
     OPTION("--reject-riff2rf64",                            riff2rf64_Reject)
+    OPTION("--reject-riff2bw64",                            riff2rf64_Reject) //Synonym, both reject the transformation to RF64 or BW64
     OPTION("--reject-overwrite",                            Overwrite_Reject)
     OPTION("--reject-c2pa",                                 C2PA_Reject)
     OPTION("--accept-nopadding",                            NoPadding_Accept)
@@ -142,6 +143,10 @@ int Parse(Core &C, string &Argument)
     OPTION("--out-axml-xml",                                Out_aXML_XML)
     OPTION("--out-axml=",                                   Out_aXML_File)
     OPTION("--out-axml",                                    Out_aXML_cout)
+
+    OPTION("--out-chna-xml",                                Out_chna_XML)
+    OPTION("--out-chna=",                                   Out_chna_File)
+    OPTION("--out-chna",                                    Out_chna_cout)
 
     OPTION("--in-ixml=",                                    In_iXML_File)
     OPTION("--in-ixml-remove",                              In_iXML_Remove)
@@ -746,6 +751,47 @@ CL_OPTION(Out_aXML_File)
 }
 
 //***************************************************************************
+// Options - chna
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+CL_OPTION(Out_chna_cout)
+{
+    if (C.Cout!=Core::Cout_None)
+    {
+        std::cerr<<"Cannot combine "<<Argument<<" with others display output"<<std::endl;
+        return 1;
+    }
+
+    C.Cout=Core::Cout_chna;
+
+    return -3; //Continue, one file mode
+}
+
+//---------------------------------------------------------------------------
+CL_OPTION(Out_chna_XML)
+{
+    UNUSED_PARAMETER(Argument);
+
+    C.Out_chna_XML=true;
+
+    return -2; //Continue
+}
+
+//---------------------------------------------------------------------------
+CL_OPTION(Out_chna_File)
+{
+    string FileName=string().assign(Argument, 11, std::string::npos);
+
+    if (FileName=="-")
+        return CL_Out_chna_cout(C, Argument);
+    else
+        C.Out_chna_FileName.assign(FileName);
+
+    return -3; //Continue, one file mode
+}
+
+//***************************************************************************
 // Options - iXML
 //***************************************************************************
 
@@ -1237,6 +1283,11 @@ CL_OPTION(Default)
      && Field!=__T("axml")
      && Field!=__T("ixml")
      && Field.size()!=4) //All INFO sub-chunks
+    {
+        std::cerr<<Argument<<" is unknown"<<std::endl;
+        return 1;
+    }
+    if (Field==__T("chna")) //Not an INFO sub-chunk, read only
     {
         std::cerr<<Argument<<" is unknown"<<std::endl;
         return 1;

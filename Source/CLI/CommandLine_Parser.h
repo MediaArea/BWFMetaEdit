@@ -97,6 +97,11 @@ CL_OPTION(Out_aXML_File);
 CL_OPTION(Out_aXML_XML);
 
 //---------------------------------------------------------------------------
+CL_OPTION(Out_chna_cout);
+CL_OPTION(Out_chna_File);
+CL_OPTION(Out_chna_XML);
+
+//---------------------------------------------------------------------------
 CL_OPTION(In_iXML_File);
 CL_OPTION(In_iXML_Remove);
 CL_OPTION(In_iXML_XML);

@@ -183,8 +183,11 @@ void GUI_Main::Menu_Create()
     Menu_Import__PMX_XML->setStatusTip(tr(""));
     connect(Menu_Import__PMX_XML, SIGNAL(triggered()), this, SLOT(OnMenu_Import__PMX_XML()));
 
-    Menu_Import_aXML_XML = new QAction(tr("aXML (one XML file per input)"), this);
-    Menu_Import_aXML_XML->setStatusTip(tr(""));
+    Menu_Import_aXML_XML = new QAction(tr("aXML / ADM (one XML file per WAV file)"), this);
+    #ifdef MACSTORE
+    Menu_Import_aXML_XML->setVisible(false); //Sandbox: a file next to the WAV file can not be read
+    #endif
+    Menu_Import_aXML_XML->setStatusTip(tr("Load aXML (ADM for BW64 files) from filename.aXML.xml for each open file"));
     connect(Menu_Import_aXML_XML, SIGNAL(triggered()), this, SLOT(OnMenu_Import_aXML_XML()));
 
     Menu_Import_iXML_XML = new QAction(tr("iXML (one XML file per input)"), this);
@@ -196,8 +199,8 @@ void GUI_Main::Menu_Create()
     //Menu_Import->addAction(Menu_Import_Core_XML);
     //Menu_Import->addSeparator();
     //Menu_Import->addAction(Menu_Import__PMX_XML);
-    //Menu_Import->addSeparator();
-    //Menu_Import->addAction(Menu_Import_aXML_XML);
+    Menu_Import->addSeparator();
+    Menu_Import->addAction(Menu_Import_aXML_XML);
     //Menu_Import->addSeparator();
     //Menu_Import->addAction(Menu_Import_iXML_XML);
 
@@ -241,12 +244,19 @@ void GUI_Main::Menu_Create()
     Menu_Export__PMX_XML_PerFile->setStatusTip(tr(""));
     connect(Menu_Export__PMX_XML_PerFile, SIGNAL(triggered()), this, SLOT(OnMenu_Export__PMX_XML_PerFile()));
 
-    Menu_Export_aXML_XML_PerFile = new QAction(tr("aXML (one XML file per WAV file)"), this);
+    Menu_Export_aXML_XML_PerFile = new QAction(tr("aXML / ADM (one XML file per WAV file)"), this);
     #ifdef MACSTORE
     Menu_Export_aXML_XML_PerFile->setVisible(false);
     #endif
     Menu_Export_aXML_XML_PerFile->setStatusTip(tr(""));
     connect(Menu_Export_aXML_XML_PerFile, SIGNAL(triggered()), this, SLOT(OnMenu_Export_aXML_XML_PerFile()));
+
+    Menu_Export_chna_XML_PerFile = new QAction(tr("chna (one XML file per WAV file)"), this);
+    #ifdef MACSTORE
+    Menu_Export_chna_XML_PerFile->setVisible(false);
+    #endif
+    Menu_Export_chna_XML_PerFile->setStatusTip(tr("Save ADM channel allocation (chna) in filename.chna.xml"));
+    connect(Menu_Export_chna_XML_PerFile, SIGNAL(triggered()), this, SLOT(OnMenu_Export_chna_XML_PerFile()));
 
     Menu_Export_iXML_XML_PerFile = new QAction(tr("iXML (one XML file per WAV file)"), this);
     #ifdef MACSTORE
@@ -293,6 +303,7 @@ void GUI_Main::Menu_Create()
     Menu_Export->addAction(Menu_Export__PMX_XML_PerFile);
     Menu_Export->addSeparator();
     Menu_Export->addAction(Menu_Export_aXML_XML_PerFile);
+    Menu_Export->addAction(Menu_Export_chna_XML_PerFile);
     Menu_Export->addSeparator();
     Menu_Export->addAction(Menu_Export_iXML_XML_PerFile);
     Menu_Export->addSeparator();
@@ -717,7 +728,20 @@ void GUI_Main::OnMenu_Import_Core_XML()
 //---------------------------------------------------------------------------
 void GUI_Main::OnMenu_Import_aXML_XML()
 {
-    C->In_aXML_XML=Menu_Import_aXML_XML->isChecked();
+    //Importing filename.aXML.xml for each open file
+    C->StdOut("Importing aXML files...");
+    size_t Count=C->Menu_File_Import_aXML_PerFile();
+    C->StdOut("Importing aXML files, finished ("+ZenLib::Ztring::ToZtring(Count).To_UTF8()+" file"+(Count==1?"":"s")+")");
+
+    //Showing
+    if (C->Text_stderr_Updated_Get())
+    {
+        Menu_View_Output_stderr->setChecked(true);
+        View_Refresh(View_Output_stderr);
+    }
+    else
+        View_Refresh();
+    Menu_Update();
 }
 
 //---------------------------------------------------------------------------
@@ -949,6 +973,21 @@ void GUI_Main::OnMenu_Export_aXML_XML_PerFile()
 
     //Clearing
     C->Out_aXML_XML=false;
+}
+
+//---------------------------------------------------------------------------
+void GUI_Main::OnMenu_Export_chna_XML_PerFile()
+{
+    //Configuring
+    C->Out_chna_XML=true;
+
+    //Running
+    C->Simulation_Enabled=true;
+    C->Batch_Launch();
+    C->Simulation_Enabled=false;
+
+    //Clearing
+    C->Out_chna_XML=false;
 }
 
 //---------------------------------------------------------------------------

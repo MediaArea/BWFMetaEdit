@@ -83,7 +83,9 @@ GUI_Main_xxxx_TextEditDialog::GUI_Main_xxxx_TextEditDialog(Core* _C, const std::
     if (Field=="XMP")
         Message->setText("<html><body>This tool does not validate the contents of the XML chunks against the rules for XMP.<br />Edit at your own risk. For more information see the <a href=\"http://www.adobe.com/products/xmp/\">Adobe XMP website</a><br />Edits to this chunk can not be undone</body></html>");
     else if (Field=="aXML")
-        Message->setText("<html><body>This tool does not validate the contents of the XML chunks against the rules for aXML.<br />Edit at your own risk. For more information see the <a href=\"http://tech.ebu.ch/docs/tech/tech3285s5.pdf\">BWF aXML chunk specification</a><br />Edits to this chunk can not be undone</body></html>");
+        Message->setText("<html><body>This tool does not validate the contents of the XML chunks against the rules for aXML.<br />Edit at your own risk. For more information see the <a href=\"http://tech.ebu.ch/docs/tech/tech3285s5.pdf\">BWF aXML chunk specification</a><br />For BW64 files, this chunk contains the Audio Definition Model (ADM) metadata, see <a href=\"https://www.itu.int/rec/R-REC-BS.2076\">ITU-R BS.2076</a> and <a href=\"https://www.itu.int/rec/R-REC-BS.2088\">ITU-R BS.2088</a><br />Edits to this chunk can not be undone</body></html>");
+    else if (Field=="chna")
+        Message->setText("<html><body>ADM channel allocation (chna chunk), displayed as XML. This chunk is read only and is kept as is when the file is saved.<br />For more information see <a href=\"https://www.itu.int/rec/R-REC-BS.2088\">ITU-R BS.2088</a></body></html>");
     else if (Field=="iXML")
         Message->setText("<html><body>This tool does not validate the contents of the XML chunks  against the rules for iXML.<br />Edit at your own risk. For more information see the <a href=\"http://www.gallery.co.uk/ixml/\">iXML Specification</a><br />Edits to this chunk can not be undone</body></html>");
 
@@ -109,7 +111,7 @@ QString GUI_Main_xxxx_TextEditDialog::Value() const
 //---------------------------------------------------------------------------
 void GUI_Main_xxxx_TextEditDialog::OnAccept ()
 {
-    if (FileName.empty())
+    if (FileName.empty() || ReadOnly)
     {
         accept();
         return;
@@ -202,7 +204,7 @@ void GUI_Main_xxxx_TextEditDialog::OnMenu_Save()
     QString FileNamesQ = QFileDialog::getSaveFileName(  this,
                                                         tr("Export file..."),
                                                         QString::fromUtf8(C->OpenSaveFolder.c_str()),
-                                                        (Field=="XMP" || Field=="aXML" || Field=="iXML")?"XML files (*.xml);;All files (*.*)":"Text files (*.txt);;All files (*.*)");
+                                                        (Field=="XMP" || Field=="aXML" || Field=="iXML" || Field=="chna")?"XML files (*.xml);;All files (*.*)":"Text files (*.txt);;All files (*.*)");
 
     if (FileNamesQ.isEmpty())
         return;

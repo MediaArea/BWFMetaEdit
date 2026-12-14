@@ -253,7 +253,7 @@ void Riff_Base::Put_L16(int128u Value)
 void Riff_Base::Get_C4 (int32u &Value)
 {
     INTEGRITY_SIZE_ATLEAST_INT(4);
-    Value=BigEndian2int8u(Chunk.Content.Buffer+Chunk.Content.Buffer_Offset);
+    Value=BigEndian2int32u(Chunk.Content.Buffer+Chunk.Content.Buffer_Offset);
     Chunk.Content.Buffer_Offset+=4;
 }
 
@@ -261,7 +261,7 @@ void Riff_Base::Get_C4 (int32u &Value)
 void Riff_Base::Put_C4 (int32u Value)
 {
     INTEGRITY_SIZE_ATLEAST_INT(4);
-    int32u2LittleEndian(Chunk.Content.Buffer+Chunk.Content.Buffer_Offset, Value);
+    int32u2BigEndian(Chunk.Content.Buffer+Chunk.Content.Buffer_Offset, Value);
     Chunk.Content.Buffer_Offset+=4;
 }
 

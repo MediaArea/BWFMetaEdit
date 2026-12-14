@@ -42,12 +42,15 @@ namespace Elements
     const int32u LIST=0x4C495354;
     const int32u RIFF=0x52494646;
     const int32u RF64=0x52463634;
+    const int32u BW64=0x42573634;
 
     const int32u WAVE=0x57415645;
     const int32u WAVE__PMX=0x5F504D58;
     const int32u WAVE_aXML=0x61584D4C;
     const int32u WAVE_axml=0x61786D6C;
     const int32u WAVE_bext=0x62657874;
+    const int32u WAVE_bxml=0x62786D6C;
+    const int32u WAVE_chna=0x63686E61;
     const int32u WAVE_data=0x64617461;
     const int32u WAVE_ds64=0x64733634;
     const int32u WAVE_fact=0x66616374;
@@ -61,6 +64,7 @@ namespace Elements
     const int32u WAVE_junq=0x6A756E71;
     const int32u WAVE_JUNQ=0x4A554E51;
     const int32u WAVE_pad_=0x70616420;
+    const int32u WAVE_sxml=0x73786D6C;
     const int32u WAVE_PAD_=0x50414420;
     const int32u WAVE_ID3_=0x49443320;
     const int32u WAVE_iXML=0x69584D4C;
@@ -118,6 +122,7 @@ CHUNK_I(1, WAVE);
 CHUNK_W(2, WAVE__PMX);
 CHUNK_W(2, WAVE_axml);
 CHUNK_W(2, WAVE_bext);
+CHUNK__(2, WAVE_chna);
 CHUNK_W(2, WAVE_data);
 CHUNK_W(2, WAVE_ds64);
 CHUNK__(2, WAVE_fmt_);

@@ -154,6 +154,7 @@ set(SOURCES
     ${SOURCE_DIR}/Riff/Riff_Chunks_WAVE_adtl_ltxt.cpp
     ${SOURCE_DIR}/Riff/Riff_Chunks_WAVE_CSET.cpp
     ${SOURCE_DIR}/Riff/Riff_Chunks_WAVE_C2PA.cpp
+    ${SOURCE_DIR}/Riff/Riff_Chunks_WAVE_chna.cpp
     ${SOURCE_DIR}/Riff/Riff_Handler.cpp
     ${SOURCE_DIR}/TinyXml2/tinyxml2.cpp
     ${SOURCE_DIR}/ZenLib/Conf.cpp
