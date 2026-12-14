@@ -21,9 +21,9 @@ Select which standards and rule sets to follow during use of BWF MetaEdit. Selec
 
 <h4>File Management Preferences</h4>
 
-<b>Reject if transformation to RF64 is requested</b>
+<b>Reject if transformation to RF64 or BW64 is requested</b>
 <br/>
-BWF MetaEdit supports traditional WAV files as well as RF64 files (an adjustment to the WAV file structure to accomodate file sizes over 4 gigabytes). In very rare circumstances, the addition of embedded metadata in a WAVE file that is close to 4GB could cause size to increase requiring the file to be rewritten as an RF64 formatted file. This option prevents the transformation of a WAV file to an RF64 file if that is not desired.
+BWF MetaEdit supports traditional WAV files as well as RF64 files (an adjustment to the WAV file structure to accomodate file sizes over 4 gigabytes). In very rare circumstances, the addition of embedded metadata in a WAVE file that is close to 4GB could cause size to increase requiring the file to be rewritten as an RF64 formatted file, or as a BW64 (ITU-R BS.2088) formatted file if it contains a bext, axml, chna, bxml or sxml chunk. This option prevents the transformation of a WAV file to an RF64 or BW64 file if that is not desired (command line: --reject-riff2rf64, or its synonym --reject-riff2bw64).
 <p></p>
 <b>Prevent overwrite of existing data</b>
 

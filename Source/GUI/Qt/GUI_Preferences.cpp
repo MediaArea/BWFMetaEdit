@@ -86,7 +86,7 @@ options Groups[Group_Max]=
 {
     {
         "Technical Metadata",
-        24,
+        25,
         {
             {"Tech_FileSize", "FileSize", Type_CheckBox, true},
             {"Tech_DateCreated", "DateCreated", Type_CheckBox, true},
@@ -104,6 +104,7 @@ options Groups[Group_Max]=
             {"Tech_Cue", "Cue", Type_CheckBox, true},
             {"Tech_XMP", "XMP", Type_CheckBox, true},
             {"Tech_aXML", "aXML", Type_CheckBox, true},
+            {"Tech_chna", "chna", Type_CheckBox, true},
             {"Tech_iXML", "iXML", Type_CheckBox, true},
             {"Tech_MD5Stored", "MD5Stored", Type_CheckBox, true},
             {"Tech_MD5Generated", "MD5Generated", Type_CheckBox, true},
@@ -184,7 +185,7 @@ options Groups[Group_Max]=
         "File management",
         Option_File_Max,
         {
-            {"File_Riff2Rf64_Reject", "Reject file if transformation to RF64 is requested", Type_CheckBox, false},
+            {"File_Riff2Rf64_Reject", "Reject file if transformation to RF64 or BW64 is requested", Type_CheckBox, false},
             {"File_Overwrite_Reject", "Prevent overwrite of existing data", Type_CheckBox, false},
             {"File_NoPadding_Accept", "Accept file if padding byte is missing", Type_CheckBox, false},
             {"File_FileNotValid_Skip", "Skip non-valid files", Type_CheckBox, false},

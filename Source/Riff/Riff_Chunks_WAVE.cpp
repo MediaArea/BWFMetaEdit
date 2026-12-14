@@ -29,6 +29,7 @@ void Riff_WAVE::Read_Internal ()
     SUBS_BEGIN();
         SUB_ELEMENT(WAVE_fmt_);
         SUB_ELEMENT(WAVE_bext);
+        SUB_ELEMENT(WAVE_chna);
         SUB_ELEMENT(WAVE_data);
         SUB_ELEMENT(WAVE_ds64);
         SUB_ELEMENT(WAVE_INFO);
@@ -53,8 +54,11 @@ void Riff_WAVE::Read_Internal ()
             case Elements::WAVE_FILR :
             case Elements::WAVE_fllr :
             case Elements::WAVE_FLLR :
-            case Elements::WAVE_junk :
             case Elements::WAVE_JUNK :
+                                        if (Pos==0 && Subs[Pos]->Block_Size_Get()>=8+28)
+                                            break; //First chunk, placeholder for a ds64 chunk (EBU Tech 3306, ITU-R BS.2088), kept
+                                        //fall through
+            case Elements::WAVE_junk :
             case Elements::WAVE_junq :
             case Elements::WAVE_JUNQ :
             case Elements::WAVE_pad_ :

@@ -205,6 +205,7 @@
     <ClCompile Include="..\..\..\Source\Riff\Riff_Chunks_WAVE_CSET.cpp" />
     <ClCompile Include="..\..\..\Source\Riff\Riff_Chunks_WAVE_C2PA.cpp" />
     <ClCompile Include="..\..\..\Source\Riff\Riff_C2PA_Helpers.cpp" />
+    <ClCompile Include="..\..\..\Source\Riff\Riff_Chunks_WAVE_chna.cpp" />
     <ClCompile Include="..\..\..\Source\Riff\Riff_Handler.cpp" />
     <ClCompile Include="..\..\..\Source\ZenLib\Conf.cpp" />
     <ClCompile Include="..\..\..\Source\ZenLib\CriticalSection.cpp" />

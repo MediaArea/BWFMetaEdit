@@ -82,6 +82,8 @@ void GUI_Main_Technical_Table::contextMenuEvent (QContextMenuEvent* Event)
             Remove="Remove it"; //If you change this, change at the end of method too
         }
     }
+    if (Field=="chna" && !C->Get(FileName, Field).empty())
+        Export="Export..."; //Read only, export only. If you change this, change at the end of method too
     if (Field=="MD5Stored" && Fill_Enabled(FileName, Field, C->Get(FileName, "MD5Stored")))
     {
         if (!C->Get(FileName, "MD5Generated").empty() && C->Get(FileName, "MD5Stored")!=C->Get(FileName, "MD5Generated"))
@@ -363,6 +365,21 @@ bool GUI_Main_Technical_Table::edit (const QModelIndex &index, EditTrigger trigg
         //Updating
         item(index.row(), index.column())->setText(C->Get(FileName, Field).empty()?"No":"Yes");
         dataChanged(indexFromItem(item(index.row(), index.column())), indexFromItem(item(index.row(), index.column())));
+        return false;
+    }
+
+    //chna (read only)
+    if (Field=="chna")
+    {
+        string Content=C->Get(FileName, Field);
+        if (Content.empty())
+            return false;
+        AdaptEOL(Content, adapt_n);
+
+        //User interaction
+        GUI_Main_xxxx_TextEditDialog* Edit=new GUI_Main_xxxx_TextEditDialog(C, FileName, Field, QString::fromUtf8(Content.c_str()), true);
+        Edit->exec();
+        delete Edit; //Edit=NULL;
         return false;
     }
 

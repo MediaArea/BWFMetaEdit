@@ -1141,8 +1141,8 @@ bool Riff_Handler::Save()
     //File size management
     if (riff2rf64_Reject && Chunks && Chunks->Global->ds64==NULL && Chunks->Block_Size_Get()>RIFF_Size_Limit)
     {
-        Errors<<Chunks->Global->File_Name.To_UTF8()<<": File size would be too big (and --reject-riff2rf64 option)"<<endl;
-        PerFile_Error<<"File size would be too big (and --reject-riff2rf64 option)"<<endl;
+        Errors<<Chunks->Global->File_Name.To_UTF8()<<": File size would be too big (and --reject-riff2rf64 or --reject-riff2bw64 option)"<<endl;
+        PerFile_Error<<"File size would be too big (and --reject-riff2rf64 or --reject-riff2bw64 option)"<<endl;
         return false;
     }
 
@@ -1360,6 +1360,9 @@ string Riff_Handler::Get_Internal(const string &Field)
     if (Field=="C2PASignManifest")
         return C2PA_SignManifestJson;
     #endif // defined(ENABLE_C2PA)
+    //Special case - chna (read only, XML representation)
+    if (Field=="chna")
+        return Chna_Xml_Get();
 
     Riff_Base::global::chunk_strings** Chunk_Strings=chunk_strings_Get(Field);
     if (!Chunk_Strings || !*Chunk_Strings)
@@ -1417,6 +1420,13 @@ bool Riff_Handler::Set_Internal(const string &Field_, const string &Value_, rule
      || Value_=="NOCHANGE")
         return true;
 
+    //Read only fields
+    if (Field=="chna")
+    {
+        Errors<<Chunks->Global->File_Name.To_UTF8()<<": chna is read only"<<endl;
+        return false;
+    }
+
     string Value;
 
     if (Value_.size() > 7 && Value_.rfind("file://", 0)!=string::npos)
@@ -1432,6 +1442,11 @@ bool Riff_Handler::Set_Internal(const string &Field_, const string &Value_, rule
         if (F_Size>((size_t)-1)-1)
         {
             Errors<<Chunks->Global->File_Name.To_UTF8()<<": Malformed input ("<<Field<<"="<<Value_<<", Unable to open file)"<<endl;
+            return false;
+        }
+        if (F_Size>=0xFFFFFFFF)
+        {
+            Errors<<Chunks->Global->File_Name.To_UTF8()<<": Malformed input ("<<Field<<"="<<Value_<<", File is too big, 4 GiB or more)"<<endl;
             return false;
         }
 
@@ -1850,21 +1865,47 @@ bool Riff_Handler::Remove_Chunk_Internal(const string &Field)
             return false;
         }
 
-        if (Chunks->Global->ds64->riffSize>RIFF_Size_Limit ||
-            Chunks->Global->ds64->dataSize>RIFF_Size_Limit ||
+        if (Chunks->Global->ds64->dataSize>RIFF_Size_Limit ||
             Chunks->Global->ds64->sampleCount>RIFF_Size_Limit ||
             Chunks->Subs.empty() ||
             Chunks->Subs[0]->Subs.empty() ||
             Chunks->Subs[0]->Header_Name_Get()!=Elements::WAVE ||
-            Chunks->Subs[0]->Subs[0]->Header_Name_Get()!=Elements::WAVE_ds64)
+            Chunks->Subs[0]->Subs[0]->Header_Name_Get()!=Elements::WAVE_ds64 ||
+            Chunks->Global->WAVE==NULL)
         {
             Warnings<<"Unable to revert to RIFF: incompatible feature"<<endl;
             return false;
         }
 
+        //Chunks with a 64-bit size
+        for (size_t Pos=0; Pos<Chunks->Subs[0]->Subs.size(); Pos++)
+            if (Chunks->Subs[0]->Subs[Pos]->Chunk.Content.Size>=RIFF_Size_Limit)
+            {
+                Warnings<<"Unable to revert to RIFF: incompatible feature"<<endl;
+                return false;
+            }
+
+        //File size, without the padding at the end which keeps the original file size (the file may have been bigger than 4 GiB before the modifications)
+        int64u Size_Original=Chunks->Global->WAVE->Size_Original;
+        bool Size_IsModified=Chunks->Subs[0]->Chunk.Content.Size_IsModified;
+        Chunks->Global->WAVE->Size_Original=0;
+        Chunks->Subs[0]->Chunk.Content.Size_IsModified=true;
+        int64u Size=Chunks->Subs[0]->Block_Size_Get();
+        if (Size>RIFF_Size_Limit)
+        {
+            Chunks->Global->WAVE->Size_Original=Size_Original;
+            Chunks->Subs[0]->Chunk.Content.Size_IsModified=Size_IsModified;
+            Warnings<<"Unable to revert to RIFF: file size would be 4 GiB or more"<<endl;
+            return false;
+        }
+        if (Size-12>=Size_Original)
+            Chunks->Global->WAVE->Size_Original=Size_Original; //Keeping the original behavior if the file does not shrink
+
         delete Chunks->Global->ds64;
         Chunks->Global->ds64=NULL;
         Chunks->Global->IsRF64=false;
+        Chunks->Global->IsBW64=false;
+        Chunks->Global->DataSize_IsMax=false;
 
         Chunks->Modify(Elements::WAVE, Elements::WAVE_ds64, NULL);
         Chunks->Modify(Elements::WAVE, Elements::WAVE_data, NULL);
@@ -1877,6 +1918,13 @@ bool Riff_Handler::Remove_Chunk_Internal(const string &Field)
     vector<int32u> CC4;
     bool ToReturn=Remove_Chunk_Helper(Chunks, "WAVE/" + Field, CC4);
     Chunks->Modify(CC4.size()>0?CC4[0]:0x00000000, CC4.size()>1?CC4[1]:0x00000000, CC4.size()>2?CC4[2]:0x00000000);
+
+    //Read only chunks with parsed content
+    if (ToReturn && CC4.size()==2 && CC4[1]==Elements::WAVE_chna)
+    {
+        delete Chunks->Global->chna;
+        Chunks->Global->chna=NULL;
+    }
 
     return ToReturn;
 }
@@ -3315,6 +3363,7 @@ string Riff_Handler::Technical_Header()
     ToReturn<<"Cue"<<',';
     ToReturn<<"XMP"<<',';
     ToReturn<<"aXML"<<',';
+    ToReturn<<"chna"<<',';
     ToReturn<<"iXML"<<',';
     ToReturn<<"MD5Stored"<<',';
     ToReturn<<"MD5Generated"<<',';
@@ -3338,7 +3387,7 @@ string Riff_Handler::Technical_Get()
     List.push_back(Ztring::ToZtring(Chunks->Global->File_Size));
     List.push_back(Ztring().From_UTF8(Chunks->Global->File_Date_Created.empty()?Chunks->Global->File_Date_Modified:Chunks->Global->File_Date_Created));
     List.push_back(Ztring().From_UTF8(Chunks->Global->File_Date_Modified));
-    List.push_back(Chunks->Global->IsRF64?__T("Wave (RF64)"):__T("Wave"));
+    List.push_back(Chunks->Global->IsBW64?__T("Wave (BW64)"):(Chunks->Global->IsRF64?__T("Wave (RF64)"):__T("Wave")));
     if (Chunks->Global->fmt_==NULL)
         List.push_back(__T(""));
     else if ( Chunks->Global->fmt_->formatType!=0xFFFE)
@@ -3359,6 +3408,7 @@ string Riff_Handler::Technical_Get()
     List.push_back(Get_Internal("cuexml").empty()?__T("No"):__T("Yes"));
     List.push_back(Get_Internal("XMP").empty()?__T("No"):__T("Yes"));
     List.push_back(Get_Internal("aXML").empty()?__T("No"):__T("Yes"));
+    List.push_back(Ztring().From_UTF8(Chna_Summary_Get()));
     List.push_back(Get_Internal("iXML").empty()?__T("No"):__T("Yes"));
     List.push_back(Ztring().From_UTF8(Get_Internal("MD5Stored")));
     List.push_back(Ztring().From_UTF8(Get_Internal("MD5Generated")));
@@ -3828,6 +3878,53 @@ void Riff_Handler::Options_Update_Internal(bool Update)
 }
 
 //***************************************************************************
+// Helpers - chna
+//***************************************************************************
+
+//---------------------------------------------------------------------------
+string Riff_Handler::Chna_Xml_Get()
+{
+    if (!Chunks || !Chunks->Global->chna)
+        return string();
+
+    tinyxml2::XMLPrinter Printer;
+    Printer.PushHeader(false, false);
+
+    Printer.OpenElement("chna");
+    Printer.PushAttribute("numTracks", Chunks->Global->chna->numTracks);
+    Printer.PushAttribute("numUIDs", Chunks->Global->chna->numUIDs);
+    for (size_t Pos=0; Pos<Chunks->Global->chna->IDs.size(); Pos++)
+    {
+        const Riff_Base::global::chunk_chna::audioID& ID=Chunks->Global->chna->IDs[Pos];
+        Printer.OpenElement("audioID");
+        Printer.PushAttribute("trackIndex", ID.trackIndex);
+        Printer.PushAttribute("UID", ID.UID.c_str());
+        Printer.PushAttribute("trackRef", ID.trackRef.c_str());
+        Printer.PushAttribute("packRef", ID.packRef.c_str());
+        Printer.CloseElement();
+    }
+    Printer.CloseElement();
+
+    return Printer.CStr();
+}
+
+//---------------------------------------------------------------------------
+string Riff_Handler::Chna_Summary_Get()
+{
+    if (!Chunks || !Chunks->Global->chna)
+        return "No";
+
+    //Note: no comma, this value is in a CSV list
+    ostringstream Summary;
+    Summary<<"Yes ("<<Chunks->Global->chna->numTracks<<" track"<<(Chunks->Global->chna->numTracks==1?"":"s")
+           <<"; "<<Chunks->Global->chna->numUIDs<<" UID"<<(Chunks->Global->chna->numUIDs==1?"":"s");
+    if (Chunks->Global->chna->IDs.size()<Chunks->Global->chna->numUIDs)
+        Summary<<"; "<<Chunks->Global->chna->IDs.size()<<" present";
+    Summary<<")";
+    return Summary.str();
+}
+
+//***************************************************************************
 // Helpers - Cues
 //***************************************************************************
 
@@ -4206,6 +4303,10 @@ Riff_Base::global::chunk_strings** Riff_Handler::chunk_strings_Get(const string 
     else if (Field_Lowered=="md5generated")
         return &Chunks->Global->MD5Generated;
 
+    //chna (not a string chunk)
+    else if (Field_Lowered=="chna")
+        return NULL;
+
     //INFO
     else if (Field.size()==4)
         return &Chunks->Global->INFO;
@@ -4243,6 +4344,7 @@ string Riff_Handler::Field_Get(const string &Field)
      || Field_Lowered=="axml"
      || Field_Lowered=="ixml"
      || Field_Lowered=="cuexml"
+     || Field_Lowered=="chna"
      || Field_Lowered=="md5stored"
      || Field_Lowered=="md5generated")
         return Field_Lowered;
@@ -4308,6 +4410,10 @@ int32u Riff_Handler::Chunk_Name2_Get(const string &Field)
           || Field_Lowered=="note"
           || Field_Lowered=="ltxt")
         return Elements::WAVE_adtl;
+
+    //chna (read only)
+    else if (Field_Lowered=="chna")
+        return 0x00000000;
 
     //INFO
     else if (Field.size()==4)

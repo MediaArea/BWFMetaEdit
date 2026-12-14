@@ -118,14 +118,14 @@ struct column_text
     const char* Name;
     const char* ToolTip;
 };
-const size_t Columns_Text_Size=21+15+18;
+const size_t Columns_Text_Size=22+15+18;
 column_text Columns[]=
 {
     {"FileName", "In order to provide a concise presentation the filepaths are displayed from the directory path were the files diverge.\nThus if two files are opened from /HardDrive1/audiofiles/music/audiofile.wav and /HardDrive1/audiofiles/spokenword/audiofileB.wav\nthen these will be displayed in the table view as '/music/audiofile.wav' and '/spokenword/audiofileB.wav'\nsince the '/HardDrive1/audiofiles' section of the Filepath is common to the open files.\n\nThe CSV version of the Technical Metadata view displays the full filepath to each file."},
     {"FileSize", "The size of the audio file in bytes."},
     {"DateCreated", "The audio file creation date and time."},
     {"DateModified", "The audio file last modification date and time."},
-    {"Format", "The format of the RIFF chunk, typically 'Wave' or 'Wave (RF64)'."},
+    {"Format", "The format of the RIFF chunk, typically 'Wave', 'Wave (RF64)' or 'Wave (BW64)' (ITU-R BS.2088)."},
     {"CodecID", "This value represents the type of compression utilized within the audio data."},
     {"Channels", "The number of audio signals that are encoded in the audio data."},
     {"SampleRate", "The number of audio samples per second per channel."},
@@ -136,7 +136,8 @@ column_text Columns[]=
     {"bext", "This column notes the existence of the <bext> chunk by either stating 'No', 'Version 0', 'Version 1' or 'Version 2' (indicated of the version of BEXT chunk utilized)."},
     {"INFO", "Notes the existence of the INFO chunk"},
     {"XMP", "Notes the existence of the XMP chunk"},
-    {"aXML", "Notes the existence of the aXML chunk"},
+    {"aXML", "Notes the existence of the aXML chunk (for BW64 files, it contains the Audio Definition Model (ADM) metadata, ITU-R BS.2076)"},
+    {"chna", "Notes the existence of the chna chunk (ADM channel allocation, ITU-R BS.2088), with its count of tracks and of UIDs. This chunk is read only and is kept when saving the file. Double-click to see the details."},
     {"iXML", "Notes the existence of the iXML chunk"},
     {"MD5Stored", "If an MD5 chunk exists, this column will show the stored value. This MD5 value is a checksum of the audio data only (starting after the <data> chunk identifier and size) and does not include the file's metadata or any other chunk."},
     {"MD5Generated", "If the MD5 is generated it will appear in this column. Any conflict between this column and the 'MD5' column indicates a change in the audio data portion of the file between the current evaluation and the stored evaluation."},

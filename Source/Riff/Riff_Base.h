@@ -213,15 +213,57 @@ public:
         };
         struct chunk_ds64
         {
+            struct table_entry
+            {
+                int32u          chunkId;
+                int64u          chunkSize;
+                bool            Used; //Internal use, the entry is already assigned to a chunk during parsing
+
+                table_entry(int32u chunkId_=0, int64u chunkSize_=0)
+                {
+                    chunkId=chunkId_;
+                    chunkSize=chunkSize_;
+                    Used=false;
+                }
+            };
+
             int64u          riffSize;
             int64u          dataSize;
             int64u          sampleCount;
+            std::vector<table_entry> table; //64-bit sizes of chunks other than data (EBU Tech 3306 / ITU-R BS.2088)
 
             chunk_ds64()
             {
                 riffSize=(int64u)-1;
                 dataSize=(int64u)-1;
                 sampleCount=(int64u)-1;
+            }
+        };
+        struct chunk_chna
+        {
+            struct audioID
+            {
+                int16u          trackIndex;
+                string          UID;
+                string          trackRef;
+                string          packRef;
+
+                audioID()
+                {
+                    trackIndex=0;
+                }
+            };
+
+            int64u          Size;
+            int16u          numTracks;
+            int16u          numUIDs;
+            std::vector<audioID> IDs;
+
+            chunk_chna()
+            {
+                Size=0;
+                numTracks=0;
+                numUIDs=0;
             }
         };
         struct chunk_fmt_
@@ -418,6 +460,7 @@ public:
         chunk_cue_         *cue_;
         chunk_adtl         *adtl;
         chunk_C2PA         *C2PA;
+        chunk_chna         *chna;
         bool                CSET_Present;
         bool                NoPadding_Accept;
         bool                NoPadding_IsCorrected;
@@ -431,6 +474,8 @@ public:
         bool                Out_Buffer_File_TryModification;
         bool                Out_Buffer_File_IsModified;
         bool                IsRF64;
+        bool                IsBW64;
+        bool                DataSize_IsMax; //The 32-bit size of the data chunk in the file is 0xFFFFFFFF (size is in ds64)
         bool                Trace_UseDec;
         bool                Read_Only;
         bool                BextDescriptionFromFileName;
@@ -459,6 +504,7 @@ public:
             iXML=NULL;
             cue_=NULL;
             adtl=NULL;
+            chna=NULL;
             cuexml=NULL;
             C2PA=NULL;
             MD5Stored=NULL;
@@ -477,6 +523,8 @@ public:
             Out_Buffer_File_TryModification=true;
             Out_Buffer_File_IsModified=false;
             IsRF64=false;
+            IsBW64=false;
+            DataSize_IsMax=false;
             Trace_UseDec=false;
             Read_Only=false;
             BextDescriptionFromFileName=false;
@@ -501,6 +549,7 @@ public:
             delete iXML; //iXML=NULL;
             delete cue_; //cue_=NULL;
             delete adtl; //adtl=NULL;
+            delete chna; //chna=NULL;
             delete cuexml; //cuexml=NULL;
             delete C2PA; //C2PA=NULL;
         }

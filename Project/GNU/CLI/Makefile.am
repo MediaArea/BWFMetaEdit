@@ -31,6 +31,7 @@ bwfmetaedit_SOURCES = \
     ../../../Source/Riff/Riff_Chunks_WAVE_adtl_ltxt.cpp \
     ../../../Source/Riff/Riff_Chunks_WAVE_CSET.cpp \
     ../../../Source/Riff/Riff_Chunks_WAVE_C2PA.cpp \
+    ../../../Source/Riff/Riff_Chunks_WAVE_chna.cpp \
     ../../../Source/Riff/Riff_Handler.cpp \
     ../../../Source/TinyXml2/tinyxml2.cpp \
     ../../../Source/ZenLib/Conf.cpp \
@@ -62,4 +63,4 @@ AM_CXXFLAGS = -std=c++11
 
 AM_TESTS_FD_REDIRECT = 9>&2
 
-TESTS = test/version.sh test/metadata.sh test/overwrite.sh test/null.sh test/gap.sh test/xmloutput.sh
+TESTS = test/version.sh test/metadata.sh test/overwrite.sh test/null.sh test/gap.sh test/xmloutput.sh test/bw64.sh

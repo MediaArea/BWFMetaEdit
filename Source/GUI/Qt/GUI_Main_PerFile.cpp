@@ -280,6 +280,10 @@ Q_INVOKABLE bool PerFileModel::visible(const QString& FileName, const QString& F
 
     if (Field=="MD5Generated" &&  !Main->Preferences->Group_Option_Checked_Get(Group_MD5, Option_MD5_Generate))
         toReturn=false;
+
+    //Read only, only if present
+    if (Field=="chna" && C->Get(FileName.toStdString(), Field.toStdString()).empty())
+        return false;
    // if (Field=="MD5Stored" && (!C->Get(FileName.toStdString(), Field.toStdString()).empty() &&))
    //     toReturn=true;
 
@@ -304,7 +308,7 @@ Q_INVOKABLE bool PerFileModel::modified(const QString& FileName, const QString& 
 Q_INVOKABLE bool PerFileModel::readOnly(const QString& FileName, const QString& Field) const {
     bool toReturn=false;
 
-    if (Field=="MD5Generated")
+    if (Field=="MD5Generated" || Field=="chna")
         toReturn=true;
     if (Field=="MD5Stored" && (!C->Get(FileName.toStdString(), Field.toStdString()).empty() && !C->EmbedMD5_AuthorizeOverWritting))
         toReturn=true;

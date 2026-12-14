@@ -36,7 +36,8 @@ std::string Help()
     ToDisplay<<"*******************************************************************************"<<std::endl;
     ToDisplay<<""<<std::endl;
     ToDisplay<<"                        Reject file if:"<<std::endl;
-    ToDisplay<<"--reject-riff2rf64      Transformation to RF64 is requested"<<std::endl;
+    ToDisplay<<"--reject-riff2rf64      Transformation to RF64 or BW64 is requested"<<std::endl;
+    ToDisplay<<"--reject-riff2bw64      Same as --reject-riff2rf64"<<std::endl;
     ToDisplay<<"--reject-overwrite      Prevent overwrite of existing data(only add)"<<std::endl;
     ToDisplay<<"--reject-c2pa           Prevent invalidation of the C2PA signature if present"<<std::endl;
     ToDisplay<<""<<std::endl;
@@ -151,6 +152,13 @@ std::string Help()
     ToDisplay<<""<<std::endl;
     ToDisplay<<"*******************************************************************************"<<std::endl;
     ToDisplay<<""<<std::endl;
+    ToDisplay<<"chna (ADM channel allocation, BW64 / ITU-R BS.2088), read only:"<<std::endl;
+    ToDisplay<<"--out-chna              Display chna as XML (disable others displays, allows only one input file)"<<std::endl;
+    ToDisplay<<"--out-chna=             Save chna as XML in specified file ('-' for current display, allows only one input file)"<<std::endl;
+    ToDisplay<<"--out-chna-xml          Save chna as XML in filename.chna.xml"<<std::endl;
+    ToDisplay<<""<<std::endl;
+    ToDisplay<<"*******************************************************************************"<<std::endl;
+    ToDisplay<<""<<std::endl;
     ToDisplay<<"--in-iXML=              Insert iXML from the specified file"<<std::endl;
     ToDisplay<<"--in-iXML-remove        Remove iXML"<<std::endl;
     ToDisplay<<"--in-iXML-xml           Insert iXML from filename.iXML.xml"<<std::endl;
@@ -199,7 +207,7 @@ std::string Help()
     ToDisplay<<"--remove-chunks=        Remove specified items from the WAVE chunk tree (comma separated list)"<<std::endl;
     ToDisplay<<"                        Chunk identifier must be 4 characters long and is case sensitive"<<std::endl;
     ToDisplay<<"                        (separate levels with '/' e.g. INFO/IART)"<<std::endl;
-    ToDisplay<<"--revert-to-riff        Revert RF64 file to RIFF if no incompatibility is found"<<std::endl;
+    ToDisplay<<"--revert-to-riff        Revert RF64 or BW64 file to RIFF if no incompatibility is found"<<std::endl;
     ToDisplay<<""<<std::endl;
 
     return ToDisplay.str();

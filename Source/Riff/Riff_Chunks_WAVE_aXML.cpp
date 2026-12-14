@@ -29,7 +29,7 @@ void Riff_WAVE_axml::Read_Internal ()
     Global->aXML=new Riff_Base::global::chunk_strings;
     string Temp;
     Get_String(Chunk.Content.Size, Temp);
-    Global->aXML->Strings["axml"]=Temp;
+    Global->aXML->Strings["axml"].swap(Temp); //No copy, the chunk may be big (ADM)
 }
 
 //***************************************************************************

@@ -26,6 +26,21 @@ using namespace std;
 using namespace ZenLib;
 //---------------------------------------------------------------------------
 
+//---------------------------------------------------------------------------
+// Some platforms (e.g. Windows WriteFile) do not accept 4 GiB or more in one write
+static bool Write_Blocks (File &F, const int8u* Data, size_t Size)
+{
+    while (Size)
+    {
+        size_t ToWrite=Size>0x40000000?0x40000000:Size;
+        if (F.Write(Data, ToWrite)!=ToWrite)
+            return false;
+        Data+=ToWrite;
+        Size-=ToWrite;
+    }
+    return true;
+}
+
 //***************************************************************************
 // Constructor/Destructor
 //***************************************************************************
@@ -155,10 +170,12 @@ bool Riff_Base::Read_Header (chunk &NewChunk)
     if (Global->In.Read(Temp, 4)<4)
         throw exception_read();
     NewChunk.Header.Name=CC4(Temp);
-    if (Chunk.Header.Level==0 && Global->ds64==NULL && !(NewChunk.Header.Name==Elements::RIFF || NewChunk.Header.Name==Elements::RF64))
-        throw exception_valid("no RIFF/RF64 header");
-    if (NewChunk.Header.Name==Elements::RF64)
+    if (Chunk.Header.Level==0 && Global->ds64==NULL && !(NewChunk.Header.Name==Elements::RIFF || NewChunk.Header.Name==Elements::RF64 || NewChunk.Header.Name==Elements::BW64))
+        throw exception_valid("no RIFF/RF64/BW64 header");
+    if (Chunk.Header.Level==0 && NewChunk.Header.Name==Elements::RF64)
         Global->IsRF64=true;
+    if (Chunk.Header.Level==0 && NewChunk.Header.Name==Elements::BW64)
+        Global->IsBW64=true;
     if (NewChunk.Header.Name==Elements::WAVE_aXML)
         NewChunk.Header.Name=Elements::WAVE_axml; //Bug in previous versions, case was not the right one
 
@@ -168,18 +185,32 @@ bool Riff_Base::Read_Header (chunk &NewChunk)
     if (Global->In.Read(Temp, 4)<4)
         throw exception_read();
     NewChunk.Content.Size=LittleEndian2int32u(Temp);
-    if (Global->IsRF64 && Global->ds64 && NewChunk.Header.Level==2 && NewChunk.Header.Name==Elements::WAVE_data && NewChunk.Content.Size==Global->ds64->dataSize%0x100000000LL)
+    if (Global->IsRF64 && Global->ds64 && Global->ds64->dataSize>RIFF_Size_Limit && NewChunk.Header.Level==2 && NewChunk.Header.Name==Elements::WAVE_data && NewChunk.Content.Size==Global->ds64->dataSize%0x100000000LL) //A real 32-bit size is valid if the size fits in 32 bits
     {
         Global->RF64DataSize_IsCorrected=true;
         NewChunk.Content.Size=0xFFFFFFFF; //Bug in previous versions, chunk size was not the right one
         NewChunk.Content.IsModified=true; //Forcing write of the write file
         NewChunk.Content.Size_IsModified=true; //Forcing write of the write file
     }
-    if (NewChunk.Content.Size==0xFFFFFFFF && Global->IsRF64 && Global->ds64 && NewChunk.Header.Name==Elements::WAVE_data)
+    if (NewChunk.Content.Size==0xFFFFFFFF && (Global->IsRF64 || Global->IsBW64) && Global->ds64 && NewChunk.Header.Level==2 && NewChunk.Header.Name==Elements::WAVE_data)
+    {
         NewChunk.Content.Size=Global->ds64->dataSize; //Setting real WAVE_data size
+        Global->DataSize_IsMax=true;
+    }
+    else if (NewChunk.Content.Size==0xFFFFFFFF && (Global->IsRF64 || Global->IsBW64) && Global->ds64 && NewChunk.Header.Level==2)
+    {
+        //Other chunks with a 64-bit size, size is in the ds64 table
+        for (size_t Pos=0; Pos<Global->ds64->table.size(); Pos++)
+            if (!Global->ds64->table[Pos].Used && Global->ds64->table[Pos].chunkId==NewChunk.Header.Name)
+            {
+                Global->ds64->table[Pos].Used=true;
+                NewChunk.Content.Size=Global->ds64->table[Pos].chunkSize;
+                break;
+            }
+    }
 
     //List management (if present)
-    if (NewChunk.Header.Name==Elements::LIST || NewChunk.Header.Name==Elements::RIFF || NewChunk.Header.Name==Elements::RF64)
+    if (NewChunk.Header.Name==Elements::LIST || NewChunk.Header.Name==Elements::RIFF || NewChunk.Header.Name==Elements::RF64 || NewChunk.Header.Name==Elements::BW64)
     {
         if (Global->In.Position_Get()+4>Chunk.File_In_Position+Chunk.Header.Size+Chunk.Content.Size)
             throw exception_valid("small");
@@ -196,7 +227,7 @@ bool Riff_Base::Read_Header (chunk &NewChunk)
         NewChunk.Header.Size=8;
     }
 
-    if (Global->In.Position_Get()+NewChunk.Content.Size>Global->In.Size_Get() && !(NewChunk.Header.List==Elements::RF64 && NewChunk.Content.Size==0xFFFFFFFB))
+    if (Global->In.Position_Get()+NewChunk.Content.Size>Global->In.Size_Get() && !((NewChunk.Header.List==Elements::RF64 || NewChunk.Header.List==Elements::BW64) && NewChunk.Content.Size==0xFFFFFFFB))
     {
         if (!Global->TruncatedChunks.str().empty())
             Global->TruncatedChunks << " ";
@@ -239,7 +270,10 @@ void Riff_Base::Read_Internal_ReadAllInBuffer ()
     //Reading
     while(Chunk.Content.Buffer_Offset<Chunk.Content.Size)
     {
-        size_t BytesRead=Global->In.Read(Chunk.Content.Buffer+Chunk.Content.Buffer_Offset, (size_t)Chunk.Content.Size-Chunk.Content.Buffer_Offset);
+        size_t ToRead=(size_t)Chunk.Content.Size-Chunk.Content.Buffer_Offset;
+        if (ToRead>0x40000000)
+            ToRead=0x40000000; //Some platforms (e.g. Windows ReadFile) do not accept 4 GiB or more in one read
+        size_t BytesRead=Global->In.Read(Chunk.Content.Buffer+Chunk.Content.Buffer_Offset, ToRead);
         if (BytesRead==0)
             break; //Read is finished
         Global->CS.Enter();
@@ -388,21 +422,53 @@ void Riff_Base::Write ()
     {
         //Calculating block size
         int64u Block_Size=Block_Size_Get();
-        if (Block_Size>RIFF_Size_Limit || (Global->IsRF64 && Chunk.Header.Level==1))
+        if (Block_Size>RIFF_Size_Limit || ((Global->IsRF64 || Global->IsBW64) && Chunk.Header.Level==1)) //ds64 is mandatory in RF64 (EBU Tech 3306) and BW64 (ITU-R BS.2088) files
         {
-            //We need RF64
+            //We need RF64 (or BW64)
             if (Chunk.Header.Level==1)
             {
                 if (Global->ds64==NULL)
                 {
-                    Chunk.Header.List=Elements::RF64;
+                    //BW64 and RF64 files keep their format, RIFF files with broadcast (bext) or ADM (axml, chna, bxml, sxml) metadata become BW64 (ITU-R BS.2088), other RIFF files become RF64 (EBU Tech 3306)
+                    bool ToBW64=Global->IsBW64;
+                    for (size_t Pos=0; Pos<Subs.size() && !ToBW64 && !Global->IsRF64; Pos++)
+                        switch (Subs[Pos]->Chunk.Header.Name)
+                        {
+                            case Elements::WAVE_bext :
+                            case Elements::WAVE_axml :
+                            case Elements::WAVE_chna :
+                            case Elements::WAVE_bxml :
+                            case Elements::WAVE_sxml :
+                                                        if (!Subs[Pos]->Chunk.Content.IsRemovable)
+                                                            ToBW64=true;
+                                                        break;
+                            default                  :  ;
+                        }
+                    Chunk.Header.List=ToBW64?Elements::BW64:Elements::RF64;
+                    Global->IsBW64=ToBW64;
+                    Global->IsRF64=!ToBW64;
                     Global->ds64=new Riff_Base::global::chunk_ds64;
-                    Subs.insert(Subs.begin(), new Riff_WAVE_ds64(Global)); //First place, always
+                    Riff_Base* ds64=new Riff_WAVE_ds64(Global);
+                    if (!Subs.empty() && Subs[0]->Chunk.Header.Name==Elements::WAVE_JUNK && Subs[0]->Chunk.Content.Size>=28)
+                    {
+                        //The JUNK placeholder becomes the ds64 chunk (EBU Tech 3306, ITU-R BS.2088), keeping its size so other chunks do not move
+                        ds64->Chunk.Content.Size=Subs[0]->Chunk.Content.Size;
+                        delete Subs[0];
+                        Subs[0]=ds64;
+                    }
+                    else
+                        Subs.insert(Subs.begin(), ds64); //First place, always
                     Subs[0]->Modify();
                     Block_Size=Block_Size_Get();
                 }
-                if (Chunk.Header.List==Elements::RF64)
+                if (Chunk.Header.List==Elements::RF64 || Chunk.Header.List==Elements::BW64)
                 {
+                    //64-bit size table, for chunks other than data which are too big for a 32-bit size
+                    Global->ds64->table.clear();
+                    for (size_t Pos=0; Pos<Subs.size(); Pos++)
+                        if (Subs[Pos]->Chunk.Header.Name!=Elements::WAVE_data && Subs[Pos]->Chunk.Content.Size>=RIFF_Size_Limit) //0xFFFFFFFF is the marker
+                            Global->ds64->table.push_back(global::chunk_ds64::table_entry(Subs[Pos]->Chunk.Header.Name, Subs[Pos]->Chunk.Content.Size));
+
                     Subs[0]->Modify();
                     Block_Size=Block_Size_Get();
                     Global->ds64->riffSize=Block_Size-8;
@@ -428,8 +494,10 @@ void Riff_Base::Write ()
         {
             int8u Header[8];
             int32u2BigEndian(Header, Chunk.Header.Name);
-            if ((Global->IsRF64 || Chunk.Content.Size>RIFF_Size_Limit) && Global->ds64 && Chunk.Header.Level==2 && Chunk.Header.Name==Elements::WAVE_data)
+            if ((Global->DataSize_IsMax || Chunk.Content.Size>RIFF_Size_Limit) && Global->ds64 && Chunk.Header.Level==2 && Chunk.Header.Name==Elements::WAVE_data) //Same for RF64 and BW64: 0xFFFFFFFF if it was so or if needed, else the real size
                 int32u2LittleEndian(Header+4, 0xFFFFFFFF);
+            else if (Chunk.Content.Size>=RIFF_Size_Limit && Global->ds64 && Chunk.Header.Level==2)
+                int32u2LittleEndian(Header+4, 0xFFFFFFFF); //Real size is in the ds64 table
             else if (Chunk.Content.Size<=RIFF_Size_Limit)
                 int32u2LittleEndian(Header+4, (int32u)(Chunk.Content.Size));
             else
@@ -527,8 +595,8 @@ void Riff_Base::Write ()
         {
             //Test if we can write over the file
             Global->Out_Buffer_File_IsModified=true;
-            if (Global->Out_Buffer_End.Data && Global->data->File_Offset+Global->data->Size+Global->Out_Buffer_End.Size<Global->In.Size_Get())
-                Global->Out_Buffer_File_IsModified=false;
+            if (Global->data->File_Offset+Global->data->Size+(Global->Out_Buffer_End.Data?Global->Out_Buffer_End.Size:0)<Global->In.Size_Get())
+                Global->Out_Buffer_File_IsModified=false; //The file would be smaller (in-place writing does not truncate the file), including when there is nothing after the data chunk
             if (Global->Out_Buffer_Begin.Size!=Global->data->File_Offset)
                 Global->Out_Buffer_File_IsModified=false;
         }
@@ -543,7 +611,7 @@ void Riff_Base::Write ()
             //Begin
             if (Global->Out_Buffer_Begin.Data)
             {
-                if (Global->Out.Write(Global->Out_Buffer_Begin.Data, Global->Out_Buffer_Begin.Size)!=Global->Out_Buffer_Begin.Size)
+                if (!Write_Blocks(Global->Out, Global->Out_Buffer_Begin.Data, Global->Out_Buffer_Begin.Size))
                     throw exception_write("Can not write input file, file may be CORRUPTED");
             }
 
@@ -553,7 +621,7 @@ void Riff_Base::Write ()
 
             if (Global->Out_Buffer_End.Data)
             {
-                if (Global->Out.Write(Global->Out_Buffer_End.Data, Global->Out_Buffer_End.Size)!=Global->Out_Buffer_End.Size)
+                if (!Write_Blocks(Global->Out, Global->Out_Buffer_End.Data, Global->Out_Buffer_End.Size))
                     throw exception_write("Can not write the file, file may be CORRUPTED");
             }
 
@@ -576,7 +644,7 @@ void Riff_Base::Write ()
             //Begin
             if (Global->Out_Buffer_Begin.Data)
             {
-                if (Global->Out.Write(Global->Out_Buffer_Begin.Data, Global->Out_Buffer_Begin.Size)!=Global->Out_Buffer_Begin.Size)
+                if (!Write_Blocks(Global->Out, Global->Out_Buffer_Begin.Data, Global->Out_Buffer_Begin.Size))
                     throw exception_write("Can not write temporary file");
             }
 
@@ -595,7 +663,7 @@ void Riff_Base::Write ()
             //End
             if (Global->Out_Buffer_End.Data)
             {
-                if (Global->Out.Write(Global->Out_Buffer_End.Data, Global->Out_Buffer_End.Size)!=Global->Out_Buffer_End.Size)
+                if (!Write_Blocks(Global->Out, Global->Out_Buffer_End.Data, Global->Out_Buffer_End.Size))
                     throw exception_write("Can not write temporary file");
             }
 
@@ -644,6 +712,14 @@ void Riff_Base::Read_Internal ()
                                     if (!Global->UnsupportedChunks.empty())
                                         Global->UnsupportedChunks+=" ";
                                     Global->UnsupportedChunks+=Ztring().From_CC4(Chunk.Header.Name).To_UTF8();
+    }
+
+    //Chunks with a 64-bit size (RF64/BW64) are not loaded in memory, they are copied from the file when writing
+    if (Chunk.Content.Size>RIFF_Size_Limit)
+    {
+        if (Chunk.File_In_Position+Chunk.Header.Size+Chunk.Content.Size>Global->In.Size_Get())
+            throw exception_valid(!Global->TruncatedChunks.str().empty()?"truncated ("+Global->TruncatedChunks.str()+")":"truncated");
+        return;
     }
 
     Read_Internal_ReadAllInBuffer();
@@ -747,7 +823,7 @@ void Riff_Base::Write_Internal (const int8u* Temp, size_t Temp_Offset)
                     throw exception_write(Global->File_Name.To_UTF8()+": temporary file can not be created");
                 #endif
             }
-            if (Global->Out.Write(Temp, Temp_Offset)<Temp_Offset)
+            if (!Write_Blocks(Global->Out, Temp, Temp_Offset))
                 throw exception_write();
         }
 }
