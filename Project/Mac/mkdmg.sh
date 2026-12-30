@@ -26,20 +26,19 @@ APPNAME_lower=`echo ${APPNAME/ /} |awk '{print tolower($0)}'`
 KIND_lower=`echo ${KIND} |awk '{print tolower($0)}'`
 SIGNATURE="MediaArea.net"
 FILES="tmp-${APPNAME/ /}_${KIND}"
-TEMPDMG="tmp-${APPNAME/ /}_${KIND}.dmg"
-FINALDMG="${APPNAME/ /}_${KIND}_${VERSION}_Mac.dmg"
+FINALDMG="${APPNAME// /}_${KIND}_${VERSION}_Mac.dmg"
 
 # Clean up
 rm -fr "${FILES}-Root"
 rm -fr "${FILES}"
 rm -f "${APPNAME}.pkg"
-rm -f "${TEMPDMG}"
 rm -f "${FINALDMG}"
 
 echo
 echo ========== Create the package ==========
 echo
 
+cp -R "Skel/${KIND}" "${FILES}"
 mkdir -p "${FILES}/.background"
 cp ../../License.html "${FILES}"
 cp "../../Release/ReadMe_${KIND}_Mac.txt" "${FILES}/ReadMe.txt"
@@ -124,33 +123,13 @@ echo
 echo ========== Create the disk image ==========
 echo
 
-# Check if an old image isn't already attached
-DEVICE=$(hdiutil info |grep -B 1 "/Volumes/${APPNAME}" |egrep '^/dev/' | sed 1q | awk '{print $1}')
-test -e "$DEVICE" && hdiutil detach -force "${DEVICE}"
-
-hdiutil create "${TEMPDMG}" -ov -fs HFS+ -format UDRW -volname "${APPNAME}" -srcfolder "${FILES}"
-DEVICE=$(hdiutil attach -readwrite -noverify "${TEMPDMG}" | egrep '^/dev/' | sed 1q | awk '{print $1}')
-sleep 2
-
-cd "/Volumes/${APPNAME}"
 if [ "$KIND" = "GUI" ]; then
-    ln -s /Applications
+    ln -s /Applications "${FILES}/Applications"
 fi
-test -e .DS_Store && rm -fr .DS_Store
-cd - >/dev/null
 
-. Osascript_${KIND}.sh
-osascript_Function
-
-hdiutil detach "${DEVICE}"
-sleep 2
-
-echo
-echo ========== Convert to compressed image ==========
-echo
-hdiutil convert "${TEMPDMG}" -format UDBZ -o "${FINALDMG}"
+hdiutil create "${FINALDMG}" -ov -fs HFS+ -format UDBZ -volname "${APPNAME}" -srcfolder "${FILES}"
 
 codesign -f --deep --options=runtime -s "Developer ID Application: ${SIGNATURE}" --verbose "${FINALDMG}"
 
 unset -v APPNAME APPNAME_lower KIND KIND_lower VERSION SIGNATURE
-unset -v TEMPDMG FINALDMG FILES DEVICE
+unset -v FINALDMG FILES
